@@ -20,8 +20,7 @@
                  background-size: 44px 44px;
                  mask-image: radial-gradient(320px circle at var(--x,50%) var(--y,0%), #000, transparent); }
 
-  .card  { @apply block rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 shadow-sm transition hover:bg-zinc-100 dark:hover:bg-zinc-900; }
-  .card h2 { @apply font-semibold; }
+.card { @apply flex flex-col rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 shadow-sm transition hover:bg-zinc-100 dark:hover:bg-zinc-900; }  .card h2 { @apply font-semibold; }
   .card p  { @apply mt-1 text-sm text-zinc-500; }
   .badge { @apply rounded-full border border-zinc-200 dark:border-zinc-800 px-2 py-0.5 text-xs; }
 </style>
@@ -39,16 +38,31 @@
 </main>
 <script>
     addEventListener('pointermove', e => document.documentElement.style.cssText = `--x:${e.clientX}px;--y:${e.clientY}px`);
-const U = 'abeloris'; // <- cambia esto
-fetch(`https://api.github.com/users/${U}/repos?sort=pushed&per_page=12`)
-  .then(r => r.json())
-  .then(rs => repos.innerHTML = rs.filter(r => !r.fork).map(r => `
-    <a class="card" href="${r.homepage || r.html_url}">
-      <h2>${r.name}</h2>
-      <p>${r.description || ''}</p>
-      <div class="mt-3 flex gap-2">
-        ${r.language ? `<span class="badge">${r.language}</span>` : ''}
-        <span class="badge">★ ${r.stargazers_count}</span>
-      </div>
-    </a>`).join(''));
+    const U = 'abeloris';
+    const repos = document.getElementById('repos');
+
+  fetch(`https://api.github.com/users/${U}/repos?sort=pushed&per_page=12`)
+    .then(r => r.json())
+    .then(rs => {
+      if (!Array.isArray(rs)) throw new Error(rs.message || 'Respuesta inesperada');
+      repos.innerHTML = rs.filter(r => !r.fork).map(r => {
+        const pages = r.homepage || (r.has_pages &&
+          `https://${U}.github.io/${r.name.toLowerCase() === `${U}.github.io`.toLowerCase() ? '' : r.name + '/'}`);
+        return `
+        <div class="card flex flex-col">
+          <h2>${r.name}</h2>
+          <p class="grow">${r.description || ''}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            ${r.language ? `<span class="badge">${r.language}</span>` : ''}
+            <span class="badge">★ ${r.stargazers_count}</span>
+          </div>
+          <div class="mt-4 flex gap-2">
+            ${pages ? `<a class="btn-primary" href="${pages}" target="_blank" rel="noopener">GitHub Pages</a>` : ''}
+            <a class="btn-outline" href="${r.html_url}" target="_blank" rel="noopener">Repositorio</a>
+          </div>
+        </div>`;
+      }).join('');
+    })
+    .catch(e => repos.textContent = 'Error: ' + e.message);
+
 </script>
